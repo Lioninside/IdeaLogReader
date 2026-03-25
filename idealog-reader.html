@@ -948,7 +948,7 @@
       appState.groups = bases.map(base => {
         const baseProject = safeStr(base.data?.meta?.project);
         const baseVersion = safeStr(base.data?.meta?.version || 'v1');
-        const baseRoot = base.name.replace(/\.json$/i, '').replace(/-v\d+.*$/i, '').replace(/-merged.*$/i, '');
+        const baseRoot = base.name.replace(/\.json$/i, '').replace(/(-v\d+(-[a-z].*)?|-merged.*)$/i, '');
         const related = patches.filter(p => {
           const pm = p.data?.patchMeta || {};
           if (baseProject && pm.project === baseProject) return true;
@@ -1493,7 +1493,11 @@
       });
       out += '\nPATCH PROMPT\n';
       out += PROMPTS.patch;
-      return out.length > 9000 ? out.slice(0, 8850) + '\n\n… CONTRACT TRUNCATED — see attached merged JSON for full state …' : out;
+      if (out.length > 9000) {
+        const dropped = out.length - 8850;
+        return out.slice(0, 8850) + '\n\n… CONTRACT TRUNCATED (' + dropped + ' chars dropped) — open Full Detail tab or see attached merged JSON for complete state …';
+      }
+      return out;
     }
 
     function openCreateProjectPanel() {
@@ -1706,7 +1710,7 @@
     document.getElementById('sideCreateBtn').onclick = openCreateProjectPanel;
     document.getElementById('openFilesBtn').onclick = () => ui.fileInput.click();
     document.getElementById('openFolderBtn').onclick = () => ui.folderInput.click();
-    document.getElementById('reloadBtn').onclick = () => ui.folderInput.click();
+    document.getElementById('reloadBtn').onclick = () => { buildGroups(); renderSidebar(); render(); };
     document.getElementById('prepareBtn').onclick = openSessionDrawer;
     ui.fileInput.onchange = e => parseFileList(e.target.files);
     ui.folderInput.onchange = e => parseFileList(e.target.files);
